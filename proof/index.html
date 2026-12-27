@@ -40,7 +40,7 @@ const 草稿 = {}, 待 = () => 集.filter(g => g.狀態 === '待校對');
 const 合 = (g, q) => (g.名 + g.英 + g.發布).toLowerCase().includes(q.trim().toLowerCase());
 const 片 = g => { const v = $('video', { src: g.影片 + '#t=0.5', controls: true, playsInline: true, preload: 'metadata' }); v.setAttribute('aria-label', g.名 + ' 影片'); return v; };
 async function 送(g, 建, 註, 鈕, 訊) {
-  if (!Object.keys(建).length && !註 && !confirm('「' + g.名 + '」沒有修改，確認這集沒問題嗎？')) return false;
+  if (!Object.keys(建).length && !註 && !confirm('「' + g.名 + '」沒有修改，確認' + (g.號 === '00' ? '' : '這集') + '沒問題嗎？')) return false;
   鈕.disabled = true; 訊.className = 'msg'; 訊.textContent = '送出中…';
   try { await 叫('送出', K, g.號, 建, 註); delete 草稿[g.號]; return true; }
   catch (e) { 訊.className = 'msg err'; 訊.textContent = '沒有送出成功，寫的內容還在，請再按一次。'; return false; } finally { 鈕.disabled = false; }
@@ -68,10 +68,10 @@ function 集塊(g) {
   }
   const d = 草稿[g.號] = 草稿[g.號] || 取(g) || {}, 塊 = $('section', { className: 'ep' }), 影 = $('div');
   const 看 = $('button', { type: 'button', onclick: () => { const 有 = 影.firstChild; 影.replaceChildren(...(有 ? [] : [片(g)])); 看.textContent = 有 ? '看影片' : '收起影片'; } }, '看影片');
-  const 再 = 開著.has(g.號), 鈕 = $('button', { type: 'button', className: 'go' }, 再 ? '重新送出' : '這集確認'), 訊 = $('span', { className: 'msg' }); 訊.setAttribute('role', 'status');
+  const 再 = 開著.has(g.號), 鈕 = $('button', { type: 'button', className: 'go' }, 再 ? '重新送出' : g.號 === '00' ? '確認' : '這集確認'), 訊 = $('span', { className: 'msg' }); 訊.setAttribute('role', 'status');
   const 註 = $('textarea', { rows: 1, value: d.註 ?? g.備註 ?? '', placeholder: '其他想說的（可不填）', oninput: () => { d.註 = 註.value; 存(g); } }); 註.setAttribute('aria-label', '其他想說的');
   鈕.onclick = async () => { const 建 = {}; g.句.forEach(r => { const v = (d[r.欄位] ?? 現(g, r)).trim(); if (v && v !== r.英文) 建[r.欄位] = v; });
-    if (await 送(g, 建, 註.value.trim(), 鈕, 訊)) { g.狀態 = '已確認'; g.建議 = 建; g.備註 = 註.value.trim(); 開著.delete(g.號); 清(g); 塊.replaceWith(集塊(g)); 數(); } };
+    if (await 送(g, 建, 註.value.trim(), 鈕, 訊)) { g.狀態 = '已確認'; g.建議 = 建; g.備註 = 註.value.trim(); 開著.delete(g.號); 清(g); if (g.號 === '00' && 頁 === '待校對') 塊.remove(); else 塊.replaceWith(集塊(g)); 數(); } };
   塊.append($('div', { className: 'hd' }, $('h2', {}, g.名), ...標(g), $('span', { className: 'nt' }, 日(g)), ...(g.影片 ? [看] : [])), ...注(g), 影, $('div', { className: g.影片 ? 'two' : '' }, ...(g.影片 ? [圖(g)] : []), $('div', {}, ...g.句.map(r => { const 舊 = $('div', { className: 'old' }), t = $('textarea', { lang: 'en', rows: 現(g, r).length > 75 ? 2 : 1, maxLength: 400, value: d[r.欄位] ?? 現(g, r) });
       const 查 = () => { const 改 = t.value.trim() !== r.英文; t.classList.toggle('on', 改); 舊.replaceChildren(...(改 ? ['原本：' + r.英文, $('button', { type: 'button', onclick: () => { t.value = r.英文; d[r.欄位] = r.英文; 存(g); 查(); } }, '還原')] : [])); };
       t.setAttribute('aria-label', r.欄位 + ' 英文'); t.oninput = () => { d[r.欄位] = t.value; 存(g); 查(); }; 查();
