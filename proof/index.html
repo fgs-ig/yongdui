@@ -14,7 +14,7 @@ textarea:focus,input:focus{outline:3px solid #E9B892;border-color:#C27A4A}textar
 video{width:100%;aspect-ratio:9/16;background:#fff;border-radius:16px;display:block}
 .k{font-size:15px;font-weight:700;color:#8A4A22}.zh{font-weight:700;font-size:19px}.en{color:#2C4A5A;font-family:'Segoe UI',sans-serif}.nt{font-size:14px;color:#55616A}
 .msg{font-weight:700;color:#2F5A2C}.msg.err{color:#A3261B}
-header,main{max-width:860px;margin:auto;padding:20px 20px 8px}
+header,main{max-width:1080px;margin:auto;padding:20px 20px 8px}
 .top{display:flex;gap:12px;align-items:center;margin-top:12px}.top span{white-space:nowrap;font-weight:700;color:#3E4C55}
 .ep{background:#fff;border-radius:18px;padding:20px 24px;margin-bottom:16px}
 .hd{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.hd h2{margin:0;font-size:24px;color:#3E4C55}.hd .nt{flex:1}
@@ -24,6 +24,8 @@ header,main{max-width:860px;margin:auto;padding:20px 20px 8px}
 .ft{display:flex;gap:14px;align-items:center;margin-top:16px;flex-wrap:wrap}
 .pub{background:#F6E3D5;color:#7A3F1B;font-size:15px;font-weight:700;border-radius:8px;padding:3px 10px}.pubnote{background:#F6E3D5;color:#5E3216;border-radius:12px;padding:10px 14px;margin-top:12px;font-size:16px}
 .done h2{color:#2F5A2C}.sum{display:grid;grid-template-columns:2fr 3fr;gap:14px;border-top:1px solid #D5DBDE;padding:8px 0;margin-top:8px;font-size:17px}.sum+.sum{margin-top:0}
+.two{display:grid;grid-template-columns:290px minmax(0,1fr);gap:26px;margin-top:14px}.pics{display:flex;flex-direction:column;gap:12px}.pics img{width:100%;height:auto;border-radius:14px;display:block}
+@media(max-width:760px){.two{grid-template-columns:1fr;gap:6px}.pics{flex-direction:row}.pics img{width:calc(50% - 6px)}}
 #cnt{display:flex;gap:8px}#cnt button[aria-pressed=true]{background:#3E4C55;border-color:#3E4C55;color:#fff}
 @media(max-width:640px){.top{flex-wrap:wrap}#cnt,#cnt button{flex:1}.sum{grid-template-columns:1fr;gap:0}header,main{padding-left:14px;padding-right:14px}.ep{padding:18px}}#more{text-align:center;padding-bottom:40px}
 </style></head><body>
@@ -54,6 +56,7 @@ const 清 = g => { try { localStorage.removeItem(鑰(g.號)); } catch (e) {} };
 const 已發 = g => g.已排 && g.發布時 && new Date(g.發布時) <= new Date();
 const 標 = g => 已發(g) ? [$('span', { className: 'pub' }, '已發布 ' + g.發布.replace(' 發布', '') + (g.中文版 ? '（中文版）' : ''))] : [];
 const 注 = g => 已發(g) ? [$('div', { className: 'pubnote' }, g.中文版 ? '這一集已經在 IG、Threads 發布，發的是中文版。這裡的英文會用在 YouTube 版。' : '這一集已經發布，社群上的影片不會再更換；修改的英文會用在 YouTube 版。')] : [];
+const 圖 = g => { const v = (g.影片.split('?')[1] || ''); return $('div', { className: 'pics' }, ...['是非題', '原本意思'].map((n, i) => { const p = $('img', { src: g.號 + '_' + (i + 1) + '.jpg?' + v, alt: g.名 + ' ' + n + '畫面', loading: 'lazy', width: 540, height: 760 }); p.onerror = () => p.remove(); return p; })); };
 const 日 = g => 已發(g) ? '' : g.發布;
 const 現 = (g, r) => (g.建議 || {})[r.欄位] || r.英文;
 function 集塊(g) {
@@ -69,12 +72,11 @@ function 集塊(g) {
   const 註 = $('textarea', { rows: 1, value: d.註 ?? g.備註 ?? '', placeholder: '其他想說的（可不填）', oninput: () => { d.註 = 註.value; 存(g); } }); 註.setAttribute('aria-label', '其他想說的');
   鈕.onclick = async () => { const 建 = {}; g.句.forEach(r => { const v = (d[r.欄位] ?? 現(g, r)).trim(); if (v && v !== r.英文) 建[r.欄位] = v; });
     if (await 送(g, 建, 註.value.trim(), 鈕, 訊)) { g.狀態 = '已確認'; g.建議 = 建; g.備註 = 註.value.trim(); 開著.delete(g.號); 清(g); 塊.replaceWith(集塊(g)); 數(); } };
-  塊.append($('div', { className: 'hd' }, $('h2', {}, g.名), ...標(g), $('span', { className: 'nt' }, 日(g)), ...(g.影片 ? [看] : [])), ...注(g), 影,
-    ...g.句.map(r => { const 舊 = $('div', { className: 'old' }), t = $('textarea', { lang: 'en', rows: 現(g, r).length > 75 ? 2 : 1, maxLength: 400, value: d[r.欄位] ?? 現(g, r) });
+  塊.append($('div', { className: 'hd' }, $('h2', {}, g.名), ...標(g), $('span', { className: 'nt' }, 日(g)), ...(g.影片 ? [看] : [])), ...注(g), 影, $('div', { className: g.影片 ? 'two' : '' }, ...(g.影片 ? [圖(g)] : []), $('div', {}, ...g.句.map(r => { const 舊 = $('div', { className: 'old' }), t = $('textarea', { lang: 'en', rows: 現(g, r).length > 75 ? 2 : 1, maxLength: 400, value: d[r.欄位] ?? 現(g, r) });
       const 查 = () => { const 改 = t.value.trim() !== r.英文; t.classList.toggle('on', 改); 舊.replaceChildren(...(改 ? ['原本：' + r.英文, $('button', { type: 'button', onclick: () => { t.value = r.英文; d[r.欄位] = r.英文; 存(g); 查(); } }, '還原')] : [])); };
       t.setAttribute('aria-label', r.欄位 + ' 英文'); t.oninput = () => { d[r.欄位] = t.value; 存(g); 查(); }; 查();
       return $('div', { className: 'l' }, $('div', { className: 'k' }, r.欄位), $('div', { className: 'zh' }, r.中文), t, 舊, $('div', { className: 'nt' }, r.說明)); }),
-    $('div', { className: 'l' }, 註), $('div', { className: 'ft' }, 鈕, ...(再 ? [$('button', { type: 'button', onclick: () => { 開著.delete(g.號); delete 草稿[g.號]; 清(g); 塊.replaceWith(集塊(g)); } }, '不改了')] : []), 訊));
+    $('div', { className: 'l' }, 註), $('div', { className: 'ft' }, 鈕, ...(再 ? [$('button', { type: 'button', onclick: () => { 開著.delete(g.號); delete 草稿[g.號]; 清(g); 塊.replaceWith(集塊(g)); } }, '不改了')] : []), 訊))));
   return 塊;
 }
 function 數() {
