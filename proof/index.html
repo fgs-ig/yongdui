@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><title>你用對了嗎？英文校對</title><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><base target="_top"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#DEE2E4;color:#24302A;font:18px/1.6 'Noto Sans TC','PingFang TC','Microsoft JhengHei','Segoe UI',sans-serif}
+h1{margin:0;font-size:26px;line-height:1.35;color:#3E4C55}header p{margin:4px 0 0;color:#4A565F}
+button,input,textarea{font:inherit}
+button{font-size:17px;font-weight:700;border:2px solid #B4BDC2;background:#fff;color:#3E4C55;border-radius:12px;padding:8px 16px;min-height:46px;cursor:pointer}
+button.go{background:#A85C2C;border-color:#A85C2C;color:#fff;font-size:19px;padding:10px 28px}button:disabled{opacity:.6;cursor:default}
+input,textarea{border:2px solid #B4BDC2;border-radius:12px;padding:8px 12px;color:#24302A;background:#FBFCFC;width:100%}
+textarea{resize:vertical;field-sizing:content;line-height:1.5;display:block;font-family:'Segoe UI','Noto Sans TC',sans-serif}
+textarea:focus,input:focus{outline:3px solid #E9B892;border-color:#C27A4A}textarea.on{border-color:#C27A4A;background:#FFF4EA}
+:focus-visible{outline:3px solid #C27A4A;outline-offset:2px}
+video{width:100%;aspect-ratio:9/16;background:#fff;border-radius:16px;display:block}
+.k{font-size:15px;font-weight:700;color:#8A4A22}.zh{font-weight:700;font-size:19px}.en{color:#2C4A5A;font-family:'Segoe UI',sans-serif}.nt{font-size:14px;color:#55616A}
+.msg{font-weight:700;color:#2F5A2C}.msg.err{color:#A3261B}
+header,main{max-width:860px;margin:auto;padding:20px 20px 8px}
+.top{display:flex;gap:12px;align-items:center;margin-top:12px}.top span{white-space:nowrap;font-weight:700;color:#3E4C55}
+.ep{background:#fff;border-radius:18px;padding:20px 24px;margin-bottom:16px}
+.hd{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.hd h2{margin:0;font-size:24px;color:#3E4C55}.hd .nt{flex:1}
+.ep video{width:230px;margin:14px auto}
+.l{padding:12px 0 0}.l textarea{margin-top:4px;font-size:18px;color:#2C4A5A}
+.old{font-size:15px;color:#55616A;margin-top:4px}.old button{border:0;background:none;color:#8A4A22;text-decoration:underline;padding:0 8px;min-height:32px;font-size:15px}
+.ft{display:flex;gap:14px;align-items:center;margin-top:16px;flex-wrap:wrap}
+.pub{background:#F6E3D5;color:#7A3F1B;font-size:15px;font-weight:700;border-radius:8px;padding:3px 10px}.pubnote{background:#F6E3D5;color:#5E3216;border-radius:12px;padding:10px 14px;margin-top:12px;font-size:16px}
+.done h2{color:#2F5A2C}.sum{display:grid;grid-template-columns:2fr 3fr;gap:14px;border-top:1px solid #D5DBDE;padding:8px 0;margin-top:8px;font-size:17px}.sum+.sum{margin-top:0}
+#cnt{display:flex;gap:8px}#cnt button[aria-pressed=true]{background:#3E4C55;border-color:#3E4C55;color:#fff}
+@media(max-width:640px){.top{flex-wrap:wrap}#cnt,#cnt button{flex:1}.sum{grid-template-columns:1fr;gap:0}header,main{padding-left:14px;padding-right:14px}.ep{padding:18px}}#more{text-align:center;padding-bottom:40px}
+</style></head><body>
+<header><h1>雲水禪・你用對了嗎？英文校對</h1><p>像改文字檔一樣，直接修改框裡的英文；沒問題的不用動。每集看完按「這集確認」，確認後想再改，到「已確認」按「再修改」。</p><div class="top"><input id="q" type="search" placeholder="找集數" aria-label="找集數"><span id="cnt"></span></div></header>
+<main id="main"></main><div id="more"></div>
+<script>
+const K = new URLSearchParams(location.search).get('k') || '', 遠 = typeof google !== 'undefined' && google.script;
+const 叫 = (名, ...a) => 遠 ? new Promise((好, 壞) => google.script.run.withSuccessHandler(好).withFailureHandler(壞)[名](...a)) : fetch('https://script.google.com/macros/s/AKfycbzAoVmst5IRxEBU2lsZBEhNK3cwvkyn9ReCacUJGKbrPdv1JivtWZdD0n0zJ4pqIxs/exec', { method: 'POST', credentials: 'omit', body: JSON.stringify({ 動作: 名, 參: a }) }).then(r => r.json()).then(o => { if (o.錯) throw new Error(o.錯); return o.果; });
+const $ = (t, o = {}, ...c) => { const e = Object.assign(document.createElement(t), o); e.append(...c); return e; }, 找 = i => document.getElementById(i);
+let 集 = [];
+const 草稿 = {}, 待 = () => 集.filter(g => g.狀態 === '待校對');
+const 合 = (g, q) => (g.名 + g.英 + g.發布).toLowerCase().includes(q.trim().toLowerCase());
+const 片 = g => { const v = $('video', { src: g.影片 + '#t=0.5', controls: true, playsInline: true, preload: 'metadata' }); v.setAttribute('aria-label', g.名 + ' 影片'); return v; };
+async function 送(g, 建, 註, 鈕, 訊) {
+  if (!Object.keys(建).length && !註 && !confirm('「' + g.名 + '」沒有修改，確認這集沒問題嗎？')) return false;
+  鈕.disabled = true; 訊.className = 'msg'; 訊.textContent = '送出中…';
+  try { await 叫('送出', K, g.號, 建, 註); delete 草稿[g.號]; return true; }
+  catch (e) { 訊.className = 'msg err'; 訊.textContent = '沒有送出成功，寫的內容還在，請再按一次。'; return false; } finally { 鈕.disabled = false; }
+}
+let 量 = 10, 頁 = '待校對';
+const 鑰 = n => 'yongdui-proof-' + n, 開著 = new Set();
+const 高 = t => { t.style.height = 'auto'; if (t.scrollHeight) t.style.height = t.scrollHeight + 4 + 'px'; };
+addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') 高(e.target); });
+new MutationObserver(() => document.querySelectorAll('textarea').forEach(t => { if (!t.dataset.h) { t.dataset.h = 1; 高(t); } })).observe(document.documentElement, { childList: true, subtree: true });
+const 存 = g => { try { localStorage.setItem(鑰(g.號), JSON.stringify(草稿[g.號])); } catch (e) {} };
+const 取 = g => { try { return JSON.parse(localStorage.getItem(鑰(g.號))); } catch (e) { return null; } };
+const 清 = g => { try { localStorage.removeItem(鑰(g.號)); } catch (e) {} };
+const 已發 = g => g.已排 && g.發布時 && new Date(g.發布時) <= new Date();
+const 標 = g => 已發(g) ? [$('span', { className: 'pub' }, '已發布 ' + g.發布.replace(' 發布', '') + (g.中文版 ? '（中文版）' : ''))] : [];
+const 注 = g => 已發(g) ? [$('div', { className: 'pubnote' }, g.中文版 ? '這一集已經在 IG、Threads 發布，發的是中文版。這裡的英文會用在 YouTube 版。' : '這一集已經發布，社群上的影片不會再更換；修改的英文會用在 YouTube 版。')] : [];
+const 日 = g => 已發(g) ? '' : g.發布;
+const 現 = (g, r) => (g.建議 || {})[r.欄位] || r.英文;
+function 集塊(g) {
+  if (g.狀態 !== '待校對' && !開著.has(g.號)) {
+    const 塊 = $('section', { className: 'ep done' }), n = Object.keys(g.建議 || {}).length;
+    塊.append($('div', { className: 'hd' }, $('h2', {}, '✓ ' + g.名), ...標(g), $('span', { className: 'nt' }, (日(g) ? 日(g) + '・' : '') + '已確認' + (n ? '，修改 ' + n + ' 句' : '')), $('button', { type: 'button', onclick: () => { 開著.add(g.號); 塊.replaceWith(集塊(g)); } }, '再修改')),
+      ...g.句.map(r => $('div', { className: 'sum' }, $('span', {}, r.中文), $('span', { lang: 'en' }, 現(g, r)))), ...(g.備註 ? [$('div', { className: 'nt' }, '其他想說的：' + g.備註)] : []));
+    return 塊;
+  }
+  const d = 草稿[g.號] = 草稿[g.號] || 取(g) || {}, 塊 = $('section', { className: 'ep' }), 影 = $('div');
+  const 看 = $('button', { type: 'button', onclick: () => { const 有 = 影.firstChild; 影.replaceChildren(...(有 ? [] : [片(g)])); 看.textContent = 有 ? '看影片' : '收起影片'; } }, '看影片');
+  const 再 = 開著.has(g.號), 鈕 = $('button', { type: 'button', className: 'go' }, 再 ? '重新送出' : '這集確認'), 訊 = $('span', { className: 'msg' }); 訊.setAttribute('role', 'status');
+  const 註 = $('textarea', { rows: 1, value: d.註 ?? g.備註 ?? '', placeholder: '其他想說的（可不填）', oninput: () => { d.註 = 註.value; 存(g); } }); 註.setAttribute('aria-label', '其他想說的');
+  鈕.onclick = async () => { const 建 = {}; g.句.forEach(r => { const v = (d[r.欄位] ?? 現(g, r)).trim(); if (v && v !== r.英文) 建[r.欄位] = v; });
+    if (await 送(g, 建, 註.value.trim(), 鈕, 訊)) { g.狀態 = '已確認'; g.建議 = 建; g.備註 = 註.value.trim(); 開著.delete(g.號); 清(g); 塊.replaceWith(集塊(g)); 數(); } };
+  塊.append($('div', { className: 'hd' }, $('h2', {}, g.名), ...標(g), $('span', { className: 'nt' }, 日(g)), ...(g.影片 ? [看] : [])), ...注(g), 影,
+    ...g.句.map(r => { const 舊 = $('div', { className: 'old' }), t = $('textarea', { lang: 'en', rows: 現(g, r).length > 75 ? 2 : 1, maxLength: 400, value: d[r.欄位] ?? 現(g, r) });
+      const 查 = () => { const 改 = t.value.trim() !== r.英文; t.classList.toggle('on', 改); 舊.replaceChildren(...(改 ? ['原本：' + r.英文, $('button', { type: 'button', onclick: () => { t.value = r.英文; d[r.欄位] = r.英文; 存(g); 查(); } }, '還原')] : [])); };
+      t.setAttribute('aria-label', r.欄位 + ' 英文'); t.oninput = () => { d[r.欄位] = t.value; 存(g); 查(); }; 查();
+      return $('div', { className: 'l' }, $('div', { className: 'k' }, r.欄位), $('div', { className: 'zh' }, r.中文), t, 舊, $('div', { className: 'nt' }, r.說明)); }),
+    $('div', { className: 'l' }, 註), $('div', { className: 'ft' }, 鈕, ...(再 ? [$('button', { type: 'button', onclick: () => { 開著.delete(g.號); delete 草稿[g.號]; 清(g); 塊.replaceWith(集塊(g)); } }, '不改了')] : []), 訊));
+  return 塊;
+}
+function 數() {
+  找('cnt').replaceChildren(...['待校對', '已確認'].map(n => { const b = $('button', { type: 'button', onclick: () => { 頁 = n; 量 = 10; 找('q').value = ''; 畫(); } }, n + ' ' + (n === '待校對' ? 待().length : 集.length - 待().length)); b.setAttribute('aria-pressed', n === 頁); return b; }));
+}
+function 畫() {
+  const q = 找('q').value, L = 集.filter(g => q ? 合(g, q) : (g.狀態 === '待校對') === (頁 === '待校對')); 數();
+  找('main').replaceChildren(...(L.length ? L.slice(0, 量).map(集塊) : [$('p', {}, q ? '沒有符合的集數。' : 頁 === '待校對' ? '全部校對完了，謝謝法師。' : '還沒有確認過的集數。')]));
+  找('more').replaceChildren(...(L.length > 量 ? [$('button', { type: 'button', onclick: () => { 量 += 10; 畫(); } }, '再看 10 集')] : []));
+}
+叫('讀資料', K).then(L => { 集 = L; 找('q').oninput = () => { 量 = 10; 畫(); }; 畫(); }).catch(() => { 找('main').textContent = '資料沒有載入成功，請重新整理。'; });
+</script></body></html>
